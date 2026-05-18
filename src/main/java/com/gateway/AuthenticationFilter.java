@@ -1,6 +1,7 @@
 package com.gateway;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.function.HandlerFilterFunction;
@@ -19,22 +20,26 @@ public class AuthenticationFilter implements HandlerFilterFunction<ServerRespons
 
     @Override
     public ServerResponse filter(ServerRequest request, HandlerFunction<ServerResponse> next) throws Exception {
-        
-        // 1. Buscamos la cabecera
+
+        if (request.method() == HttpMethod.OPTIONS) {
+            return ServerResponse.ok().build();
+        }
+
         String authHeader = request.headers().firstHeader(HttpHeaders.AUTHORIZATION);
 
-        // 2. Si no trae cabecera o está mal formada, rebotamos (401)
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return ServerResponse.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         String token = authHeader.substring(7);
+
         try {
             jwtUtils.validateToken(token);
         } catch (Exception e) {
-            System.out.println("❌ ERROR DE SEGURIDAD: Token rechazado. Motivo: " + e.getMessage());
+            System.out.println("ERROR DE SEGURIDAD: Token rechazado. Motivo: " + e.getMessage());
             return ServerResponse.status(HttpStatus.UNAUTHORIZED).build();
         }
+
         return next.handle(request);
     }
 }
